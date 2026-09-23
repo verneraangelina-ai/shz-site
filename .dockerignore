@@ -1,0 +1,19 @@
+# Зависимости и сборки — ставятся/собираются внутри образа
+node_modules
+dist
+.venv
+backend/.venv
+**/__pycache__
+*.pyc
+
+# Секреты не пекутся в образ (передаём через env_file в compose)
+.env
+backend/.env
+
+# Прочее
+.git
+.gitignore
+*.log
+.vscode
+.idea
+.DS_Store

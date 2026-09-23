@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────
+#  Пример конфига Nginx для сайта SHZ на одном VPS.
+#  Nginx отдаёт статику сайта напрямую (быстро), а запросы /api/*
+#  проксирует на FastAPI (uvicorn на 127.0.0.1:8000).
+#
+#  1. Замени example.com на свой домен.
+#  2. Замени /var/www/shz на путь, куда положил проект.
+#  3. Положи файл в /etc/nginx/sites-available/shz и включи:
+#       sudo ln -s /etc/nginx/sites-available/shz /etc/nginx/sites-enabled/
+#       sudo nginx -t && sudo systemctl reload nginx
+#  4. HTTPS: sudo certbot --nginx -d example.com -d www.example.com
+# ─────────────────────────────────────────────────────────────
+
+server {
+    listen 80;
+    server_name example.com www.example.com;
+
+    # Собранный фронтенд (npm run build → dist/)
+    root /var/www/shz/dist;
+    index index.html;
+
+    # Заявки с формы → FastAPI
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Кэш для собранных ассетов (у них хэш в имени — можно кэшировать надолго)
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Всё остальное — статика сайта
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
